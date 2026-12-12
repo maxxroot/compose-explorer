@@ -79,7 +79,7 @@ volumes:
       ],
     })
     expect(db.networks).toEqual(['default'])
-    expect(model.warnings).toEqual([expect.stringContaining('needs interpolation')])
+    expect(model.warnings.map(({ en }) => en)).toEqual([expect.stringContaining('needs interpolation')])
   })
 
   it('includes default when implicit or expressly referenced and handles network_mode separately', () => {
@@ -121,7 +121,7 @@ services:
       networks: ['wan'],
       mounts: [{ type: 'volume', source: 'store' }, { type: 'bind', source: './local' }],
     })
-    expect(model.warnings).toEqual([
+    expect(model.warnings.map(({ en }) => en)).toEqual([
       expect.stringContaining('include'), expect.stringContaining('extends'),
       expect.stringContaining('dependency "missing"'), expect.stringContaining('network "wan"'),
       expect.stringContaining('volume "store"'), expect.stringContaining('undefined service "unknown"'),

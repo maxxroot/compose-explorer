@@ -1,16 +1,18 @@
 import { graphlib, layout } from '@dagrejs/dagre'
 import { MarkerType, type Edge, type Node } from '@xyflow/react'
 import type { ComposeModel } from './compose'
+import { messages, type Language } from './locales'
 
 export const nodeWidth = 188
 export const nodeHeight = 62
 
 export type NodeKind = 'service' | 'network' | 'volume'
-export type ExplorerNode = Node<{ name: string; kind: NodeKind; detail?: string }, 'compose'>
+export type ExplorerNode = Node<{ name: string; kind: NodeKind; detail?: string; findingCount?: number; hasHighPriority?: boolean }, 'compose'>
 
 const id = (kind: NodeKind, name: string) => `${kind}:${name}`
 
-export function buildGraph(model: ComposeModel, showNetworks: boolean, showVolumes: boolean) {
+export function buildGraph(model: ComposeModel, showNetworks: boolean, showVolumes: boolean, language: Language = 'en') {
+  const copy = messages[language]
   const serviceIds = new Set(model.services.map((service) => service.name))
   const networkIds = new Set(model.networks)
   const volumeIds = new Set(model.volumes)
@@ -36,7 +38,7 @@ export function buildGraph(model: ComposeModel, showNetworks: boolean, showVolum
         sourceHandle: 'depends',
         targetHandle: 'dependent',
         markerEnd: { type: MarkerType.ArrowClosed, width: 19, height: 19, color: '#52736b' },
-        ariaLabel: `${service.name} depends on ${name}`,
+        ariaLabel: copy.dependencyEdge(service.name, name),
       })
     }
   }
@@ -48,7 +50,13 @@ export function buildGraph(model: ComposeModel, showNetworks: boolean, showVolum
     return {
       id: nodeId,
       type: 'compose',
-      data: { name: service.name, kind: 'service', detail: service.image ?? service.build },
+      data: {
+        name: service.name,
+        kind: 'service',
+        detail: service.image ?? service.build,
+        findingCount: service.findings.length,
+        hasHighPriority: service.findings.some(({ severity }) => severity === 'high'),
+      },
       position: { x: position.x - nodeWidth / 2, y: position.y - nodeHeight / 2 },
     }
   })
@@ -83,7 +91,7 @@ export function buildGraph(model: ComposeModel, showNetworks: boolean, showVolum
       sourceHandle: 'resources',
       targetHandle: 'users',
       className: `edge-${kind}`,
-      ariaLabel: `${service} uses ${kind} ${name}`,
+      ariaLabel: copy.resourceEdge(service, kind, name),
     })
   }
 
