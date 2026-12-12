@@ -1,0 +1,62 @@
+services:
+  proxy:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks:
+      - frontend
+
+  api:
+    image: example/store-api:${API_TAG:-dev}
+    build: ./api
+    ports:
+      - target: 8000
+        published: "8000"
+        protocol: tcp
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      frontend: {}
+      backend: {}
+    volumes:
+      - ./config:/app/config:ro
+
+  worker:
+    build:
+      context: ./worker
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - backend
+
+  postgres:
+    image: postgres:17-alpine
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+    networks:
+      - backend
+    volumes:
+      - type: volume
+        source: db-data
+        target: /var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - backend
+    volumes:
+      - cache-data:/data
+
+networks:
+  frontend:
+  backend:
+
+volumes:
+  db-data:
+  cache-data:
