@@ -1,0 +1,15 @@
+services:
+  compose-explorer:
+    build: .
+    ports:
+      - target: 8080
+        published: "${COMPOSE_EXPLORER_PORT:-8080}"
+        host_ip: "${COMPOSE_EXPLORER_BIND:-127.0.0.1}"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
